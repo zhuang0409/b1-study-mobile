@@ -1,0 +1,44 @@
+name: Publish private-content B1 app shell
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dist/index.html'
+      - 'dist/*.js'
+      - 'dist/styles.css'
+      - 'dist/sw.js'
+      - 'dist/manifest.webmanifest'
+      - 'dist/icon*'
+      - 'dist/apple-touch-icon*'
+      - 'dist/favicon.ico'
+      - 'scripts/build_public_site.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Build public app shell
+        env:
+          B1_API_URL: ${{ vars.B1_API_URL }}
+        run: python scripts/build_public_site.py --api-url "$B1_API_URL"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public-site
+      - id: deployment
+        uses: actions/deploy-pages@v4

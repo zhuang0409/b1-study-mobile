@@ -1,0 +1,20 @@
+name = "german-b1-private-sync"
+main = "src/index.js"
+compatibility_date = "2026-12-10"
+
+[vars]
+# 模型供应商和模型名只在这里切换；API Key 用 wrangler secret 存储。
+REVIEW_PROVIDER = "groq"
+REVIEW_MODEL = "qwen/qwen3.8-27b"
+PAGES_ORIGIN = "https://REPLACE_WITH_USERNAME.github.io"
+CONTENT_PREFIX = "current/"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "german-b1-progress"
+database_id = "REPLACE_AFTER_WRANGLER_D1_CREATE"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "CONTENT"
+bucket_name = "german-b1-content"

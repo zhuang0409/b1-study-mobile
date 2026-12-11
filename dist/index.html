@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#214d39">
+  <meta name="description" content="歌德 B1 听说读写、词汇卡和错词复习。先学，再练，每天积累。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>B1 · 每日练习</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="cloud-config.js" defer></script>
+  <script src="cloud-client.js" defer></script>
+  <script src="dictation.js" defer></script>
+  <script src="core.js" defer></script>
+  <script src="study-engine.js" defer></script>
+  <script src="progress-storage.js" defer></script>
+  <script src="study-ui.js" defer></script>
+  <script src="reading-ui.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#today" aria-label="B1 每日练习首页"><span class="brand-mark">B1</span><span>每日练习<small>Ein Schritt nach dem anderen.</small></span></a><button type="button" class="quiet" id="settings-button">学习记录</button></header>
+  <main id="app" tabindex="-1"><div class="empty">正在准备学习卡片…</div></main>
+  <nav class="bottomnav" aria-label="学习模块">
+    <a href="#today" data-route="today"><span aria-hidden="true">☀</span>今日</a>
+    <a href="#vocabulary" data-route="vocabulary"><span aria-hidden="true">Aa</span>词汇</a>
+    <a href="#listening" data-route="listening"><span aria-hidden="true">◖</span>听力</a>
+    <a href="#speaking" data-route="speaking"><span aria-hidden="true">☏</span>口语</a>
+    <a href="#reading" data-route="reading"><span aria-hidden="true">≡</span>阅读</a>
+    <a href="#writing" data-route="writing"><span aria-hidden="true">✎</span>写作</a>
+  </nav>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="records-dialog"><div class="dialog-header"><h2>你的学习记录</h2><button class="quiet" id="close-records" type="button">关闭</button></div><p>本机保留学习档案，连接云端后会与手机和电脑合并同步；云端密钥只保存在本机浏览器，不会放进 GitHub 页面或导出的学习记录。</p><div class="stack"><a class="buttonlike" href="#history" onclick="document.getElementById('records-dialog').close()">查看每日档案</a><a class="buttonlike" href="#mistakes" onclick="document.getElementById('records-dialog').close()">查看错题本</a><button id="export-records" type="button">导出完整学习记录</button><label class="buttonlike">合并导入学习记录<input type="file" id="import-records" accept="application/json,.json" hidden></label><button id="daily-report" type="button">生成今日汇报</button><button id="cloud-reconnect" type="button">重新输入云端密钥</button></div><textarea id="report-output" rows="8" aria-label="可复制的今日学习汇报" hidden></textarea><p class="fine">跟读提供语音识别文字供核对，不会冒充音素级发音评分。</p></dialog><dialog id="cloud-login"><form id="cloud-login-form" method="dialog" class="stack"><h2>连接你的学习云端</h2><p>输入部署时生成的个人访问密钥。手机和电脑使用同一个密钥，学习进度和点评会合并保存。</p><label>个人访问密钥<input id="cloud-access-token" type="password" autocomplete="current-password" required></label><p class="fine">密钥请保存在密码管理器中。它不存入公开页面和学习档案导出文件。</p><button class="primary" type="submit">连接并继续</button></form></dialog>
+</body>
+</html>
