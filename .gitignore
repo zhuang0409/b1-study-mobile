@@ -53,6 +53,7 @@ scripts/*
 !scripts/prepare_supabase_secrets.py
 !scripts/generate_vocabulary_audio.py
 !scripts/publish_update.py
+!scripts/pull_progress.py
 !scripts/package_portable.py
 *.command
 supabase/.temp/

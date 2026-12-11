@@ -191,5 +191,51 @@ function overall(state,data){return {wordSeen:Object.values(state.words).filter(
  reading:Object.values(state.reading).filter(item=>item.submitted).length,writing:Object.values(state.writing).filter(item=>item.submitted).length,speaking:Object.values(state.speaking).filter(item=>item.answers?.some(Boolean)).length,
  vhsLessons:unique(state.log.filter(item=>['vhs-study','vhs-half-complete','vhs-quiz-complete'].includes(item.type)).map(item=>item.lesson)),vhs:vhsProgress(state),reflectedDays:Object.keys(state.study.reflections).length,activeDays:unique(state.log.filter(item=>item.type!=='study-time').map(item=>item.day)).length,
  openMistakes:openMistakes(state).length,readiness:{readingScores:Object.values(state.reading).filter(item=>item.submitted&&item.firstAssessmentMode!=='after-learning').map(item=>item.firstScore??item.score).filter(Number.isFinite),listeningScores:Object.values(state.listening.exams).filter(item=>item.submitted).map(item=>item.firstScore??item.score).filter(Number.isFinite),writing:'待人工反馈',speaking:'待人工反馈'}};}
-root.B1StudyEngine={dayOf,addDays,dayNumber,migrate,summary,objective,qualitative,importLegacyMistakes,openMistakes,buildPlan,upgradeVocabularyPlan,upgradeReadingPlan,upgradeVhsPlan,vhsProgress,repairWordSchedules,overall};
+// Optional per-date plan written by the tutor (data/plan-overrides.json). Unknown ids are dropped,
+// omitted fields keep the rule-based value, and past days or an already applied revision are left alone.
+function applyPlanOverride(state,plan,data){
+ const override=data?.planOverrides?.plans?.[plan?.date];
+ if(!override||typeof override!=='object'||plan.date<dayOf())return false;
+ const revision=String(override.revision??JSON.stringify(override).length+':'+JSON.stringify(override).split('').reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7));
+ if(plan.override?.revision===revision)return false;
+ const ignored=[],text=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
+ const pick=(ids,known,label)=>{if(!Array.isArray(ids))return null;const kept=unique(ids.filter(id=>typeof id==='string')).filter(id=>{if(known.has(id))return true;ignored.push(label+':'+id);return false;});return kept.length||!ids.length?kept:null;};
+ const words=new Set([...(data.vocabulary?.entries||[]),...(state.customWords||[])].map(w=>w.id));
+ const drills=new Set((data.drills?.drills||[]).map(x=>x.id)),exams=new Set((data.exams?.exams||[]).map(x=>x.id));
+ const sets=new Set((data.reading?.sets||[]).map(x=>x.id)),tasks=new Set((data.writing?.tasks||[]).map(x=>x.id)),topics=new Set((data.speakingTopics||[]).map(x=>x.id));
+ if(override.vocabulary&&typeof override.vocabulary==='object'){
+  const started=summary(state,plan.date,data).words.newIds.filter(id=>(plan.vocabulary?.newIds||[]).includes(id));
+  let newIds=pick(override.vocabulary.newIds,words,'vocabulary.newIds'),reviewIds=pick(override.vocabulary.reviewIds,words,'vocabulary.reviewIds');
+  if(newIds){newIds=uniqueWordIds([...started,...newIds],state,data);plan.vocabulary.newIds=newIds;plan.vocabulary.newTarget=newIds.length;}
+  if(reviewIds){const fresh=new Set(plan.vocabulary.newIds);reviewIds=uniqueWordIds(reviewIds,state,data).filter(id=>!fresh.has(id));plan.vocabulary.reviewIds=reviewIds;plan.vocabulary.reviewTarget=reviewIds.length;}
+  plan.vocabulary.policyVersion=2;
+ }
+ if(override.listening&&typeof override.listening==='object'){
+  const o=override.listening,newIds=pick(o.newIds,drills,'listening.newIds'),reviewIds=pick(o.reviewIds,drills,'listening.reviewIds');
+  if(newIds)plan.listening.newIds=newIds;if(reviewIds)plan.listening.reviewIds=reviewIds;
+  if(o.examId===null)plan.listening.examId=null;else if(typeof o.examId==='string'){if(exams.has(o.examId)){plan.listening.examId=o.examId;plan.listening.newIds=[];plan.listening.reviewIds=[];}else ignored.push('listening.examId:'+o.examId);}
+  plan.listening.description=plan.listening.examId?'完整四部分、30题听力':'新段落精听＋旧错题回听';
+ }
+ if(override.reading&&typeof override.reading==='object'){
+  const o=override.reading;if(['full','review'].includes(o.kind))plan.reading.kind=o.kind;
+  if(typeof o.setId==='string'){if(sets.has(o.setId)){plan.reading.setId=o.setId;plan.readingGuidanceVersion=1;}else ignored.push('reading.setId:'+o.setId);}
+ }
+ if(override.writing&&typeof override.writing==='object'){
+  const taskIds=pick(override.writing.taskIds,tasks,'writing.taskIds');if(taskIds?.length)plan.writing.taskIds=taskIds;
+  if(['full','single','revision'].includes(override.writing.mode))plan.writing.mode=override.writing.mode;
+ }
+ if(override.speaking&&typeof override.speaking==='object'){
+  const topicIds=pick(override.speaking.topicIds,topics,'speaking.topicIds');if(topicIds?.length)plan.speaking.topicIds=topicIds;
+  if(['practice','revision'].includes(override.speaking.mode))plan.speaking.mode=override.speaking.mode;
+ }
+ if(override.minutes&&typeof override.minutes==='object'){
+  for(const key of Object.keys(plan.minutes)){const value=Number(override.minutes[key]);if(override.minutes[key]!==undefined&&Number.isFinite(value)&&value>=0&&value<=300)plan.minutes[key]=Math.round(value);}
+  plan.budgetMinutes=Object.values(plan.minutes).reduce((a,b)=>a+b,0);
+ }
+ const author=text(override.author,40)||'助教',note=text(override.note,400);
+ const reasons=(Array.isArray(override.reasons)?override.reasons:[]).map(x=>text(x,240)).filter(Boolean).slice(0,6);
+ plan.reasons=unique([...(plan.reasons||[]).filter(x=>!String(x).startsWith('助教安排')),...[note,...reasons].filter(Boolean).map(x=>'助教安排（'+author+'）：'+x)]);
+ plan.override={revision,author,note,appliedAt:Date.now(),ignored};plan.updatedAt=Date.now();return true;
+}
+root.B1StudyEngine={dayOf,addDays,dayNumber,migrate,summary,objective,qualitative,importLegacyMistakes,openMistakes,buildPlan,upgradeVocabularyPlan,upgradeReadingPlan,upgradeVhsPlan,applyPlanOverride,vhsProgress,repairWordSchedules,overall};
 })(globalThis);

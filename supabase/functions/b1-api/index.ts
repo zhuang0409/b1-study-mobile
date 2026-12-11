@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 const MAX_STATE_BYTES = 1_000_000;
-const DATA_FILES = new Set(["vocabulary.json", "writing.json", "reading.json", "listening-drills.json", "listening-exams.json", "listening-audio.json"]);
+const DATA_FILES = new Set(["vocabulary.json", "writing.json", "reading.json", "listening-drills.json", "listening-exams.json", "listening-audio.json", "plan-overrides.json"]);
 const BUCKET = "b1-private-content";
 const PREFIX = "current/";
 

@@ -202,6 +202,8 @@ cloud.login().then(async()=>{
  }));
  await cloud.loadMediaLinks();
  data.speakingTopics=speakingTopics;
+ // Tutor-written daily plan; optional, so a missing file falls back to the built-in rules.
+ try{data.planOverrides=window.B1_BUNDLED_DATA?window.B1_BUNDLED_DATA['plan-overrides']||null:await cloud.loadData('plan-overrides');}catch(_){data.planOverrides=null;}
  await storage.restore();
  E.repairWordSchedules(state);E.importLegacyMistakes(state,data);
  for(const[id,record]of Object.entries(state.reading)){const set=data.reading.sets.find(x=>x.id===id);if(record.submitted&&set)record.firstScore=record.firstScore??C.gradeReading(record.answers||{},set.answerKey).score;}

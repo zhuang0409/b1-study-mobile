@@ -1,4 +1,4 @@
-const CACHE='german-b1-v10-supabase-sync';
+const CACHE='german-b1-v11-plan-overrides';
 const CORE=['./','index.html','styles.css','cloud-config.js','cloud-client.js','app.js','core.js','dictation.js','study-engine.js','progress-storage.js','study-ui.js','reading-ui.js','icon.svg','favicon.ico','apple-touch-icon.png','apple-touch-icon-precomposed.png','icon-192.png','icon-512.png','manifest.webmanifest','data/vocabulary.json','data/writing.json','data/reading.json','data/listening-drills.json','data/listening-exams.json','data/listening-audio.json','audio/course-notice.mp3','audio/course-notice-slow.mp3','audio/word-ausfallen.mp3','audio/word-stattdessen.mp3','audio/word-stattfinden.mp3'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{for(const path of CORE){try{await cache.add(path);}catch(_){}}}).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('german-b1-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));

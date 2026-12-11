@@ -33,7 +33,7 @@ function create(){
  }
  async function loadData(name){
   if(!enabled()){
-   const response=await fetch(`data/${name}.json`,name==='listening-audio'?{cache:'no-store'}:{});
+   const response=await fetch(`data/${name}.json`,name==='listening-audio'||name==='plan-overrides'?{cache:'no-store'}:{});
    if(!response.ok)throw new Error(name+'题库加载失败。');return await response.json();
   }
   return await request('/api/data?name='+encodeURIComponent(name+'.json'));
