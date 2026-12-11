@@ -8,9 +8,7 @@ __pycache__/
 .runtime/
 .venv/
 node_modules/
-.wrangler/
-cloudflare/.dev.vars
-cloudflare/.env*
+.supabase/
 .learning-data/
 .audio-work/
 .voice-references/
@@ -51,7 +49,8 @@ dist/*
 scripts/*
 !scripts/archive_daily_content.py
 !scripts/build_public_site.py
-!scripts/configure_cloud.py
+!scripts/configure_supabase.py
+!scripts/prepare_supabase_secrets.py
 !scripts/generate_vocabulary_audio.py
 !scripts/publish_update.py
 !scripts/package_portable.py

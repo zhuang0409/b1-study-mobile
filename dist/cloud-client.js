@@ -3,11 +3,13 @@
 const TOKEN_KEY='german-b1-cloud-access-token';
 function create(){
  const config=root.B1CloudConfig||{};
- let apiUrl=String(config.apiUrl||'').trim().replace(/\/$/,'');
+ const projectUrl=String(config.projectUrl||'').trim().replace(/\/$/,'');
+ const anonKey=String(config.anonKey||'').trim();
+ const apiUrl=projectUrl?projectUrl+'/functions/v1/b1-api':'';
  let token='';try{token=localStorage.getItem(TOKEN_KEY)||'';}catch(_){}
  const media={};
- const enabled=()=>Boolean(apiUrl);
- const headers=extra=>({...extra,...(token?{Authorization:'Bearer '+token}:{})});
+ const enabled=()=>Boolean(apiUrl&&anonKey);
+ const headers=extra=>({...extra,apikey:anonKey,...(anonKey.split('.').length===3?{Authorization:'Bearer '+anonKey}:{}),...(token?{'X-B1-Access-Token':token}:{})});
  async function request(path,options={}){
   const response=await fetch(apiUrl+path,{...options,headers:headers(options.headers||{}),cache:'no-store'});
   let value={};try{value=await response.json();}catch(_){}
@@ -36,16 +38,9 @@ function create(){
   }
   return await request('/api/data?name='+encodeURIComponent(name+'.json'));
  }
- async function loadMediaLinks(){
-  if(!enabled())return;
-  const result=await request('/api/media-links');
-  Object.assign(media,result.links||{});
- }
+ async function loadMediaLinks(){if(enabled()){const result=await request('/api/media-links');Object.assign(media,result.links||{});}}
  function asset(path){return media[path]||path;}
- async function review(payload){
-  if(!enabled())throw new Error('尚未设置云端点评服务。');
-  return await request('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
- }
+ async function review(payload){if(!enabled())throw new Error('尚未设置云端点评服务。');return await request('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}
  async function getProgress(){return await request('/api/progress');}
  async function saveProgress(payload){return await request('/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}
  return {enabled,login,loadData,loadMediaLinks,asset,review,getProgress,saveProgress,forget,get token(){return token;},get apiUrl(){return apiUrl;}};

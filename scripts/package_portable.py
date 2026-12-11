@@ -32,7 +32,7 @@ for filename,mime in [('apple-touch-icon.png','image/png'),('favicon.ico','image
 def as_script(text):
     return '<script>\n'+re.sub(r'</script',r'<\\/script',text,flags=re.I)+'\n</script>'
 scripts=as_script('window.B1_BUNDLED_DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';window.B1_BUNDLED_ASSETS='+json.dumps(assets,separators=(',',':'))+';')
-scripts+=as_script('window.B1CloudConfig={apiUrl:""};')
+scripts+=as_script('window.B1CloudConfig={projectUrl:"",anonKey:""};')
 for name in ['cloud-client.js','dictation.js','core.js','study-engine.js','progress-storage.js','study-ui.js','reading-ui.js','app.js']:
     scripts+=as_script((dist/name).read_text())
 document=document.replace('</body>',scripts+'\n</body>')

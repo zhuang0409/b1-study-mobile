@@ -1,56 +1,64 @@
-# B1 学习页面：云端部署
+# B1 学习页面：免费版部署流程
 
-## 数据边界
+## 免费服务和数据边界
 
-GitHub Pages 只托管页面代码、样式和图标。题库、生成的 MP3、扫描图片、作文、口语转写与学习进度不进入公开仓库：课程内容和学习档案放在需要个人访问密钥的 Cloudflare R2 中；同步索引放在 D1。Groq 密钥只保存在 Worker secret。所有设备使用同一个个人访问密钥，云端按记录合并进度。
+- GitHub Pages 发布静态页面外壳；免费 Pages 要求公开仓库，所以仓库不包含课程题库、原卷扫描、生成音频、个人作文、口语转写或学习记录。
+- Supabase Free 保存私人课程文件和学习档案。当前配额为每项目 500 MB 数据库、1 GB Storage、5 GB egress；低活跃项目可能在一周后暂停，控制台可恢复。使用量到免费上限时会受限，先不要升级付费。[官方价格与配额](https://supabase.com/pricing)
+- Groq Free 负责写作/口语点评；Key 只保存在 Supabase Edge Function 的 secrets 中。当前模型额度见 [Groq 控制台限额](https://console.groq.com/docs/rate-limits)。
+- LanguageTool 使用自托管服务；不自动调用它的公共 HTTP API。写作的 LanguageTool 检查需稍后在你的电脑安装服务并配置专用 URL；配置好前，口语点评可用，写作点评会提示 LanguageTool 尚未配置。
 
-## 一次性配置
+## 1. 创建 Supabase 项目
 
-需要 GitHub、Cloudflare 和 Groq 账户。Pages 免费方案需要公开 GitHub 仓库，因此仓库只允许发布页面外壳；不要更改 `.gitignore` 的课程/档案排除项，也不要提交 `.learning-data`、`dist/data`、`dist/audio`、`dist/*-assets`、`.openai` 或任何密钥。
+1. 在 [Supabase Dashboard](https://supabase.com/dashboard) 注册并登录，选 Free。
+2. 新建项目，例如 `b1-study-sync`。欧洲用户建议选 Frankfurt 区域（如果提供）。设置数据库密码并保存在密码管理器；不要发给助手或放进 GitHub。
+3. 项目建立后，在 Project Settings → API Keys 页面记下 **Project URL**、公开的 **anon/publishable key** 和 **service_role/secret key**（仅供本机私有上传脚本）。公开 key 与服务端 key 用途不同，不能混用。
+4. 在 Storage 建立私有 bucket，名称为 `b1-private-content`，关闭 Public bucket。
+5. 在项目 SQL Editor 粘贴并运行 `supabase/migrations/0001_init.sql`。
 
-1. 在 GitHub 新建**公开**空仓库，把本目录推送到 `main`。在仓库 `Settings → Pages → Build and deployment` 中选择 `GitHub Actions`。
-2. 在 Cloudflare 登录后，于本目录运行：
+## 2. 配置本机、部署后端
 
-   ```sh
-   cd cloudflare
-   npx wrangler d1 create german-b1-progress
-   npx wrangler r2 bucket create german-b1-content
-   ```
+安装 Supabase CLI（官方安装方式见 [Supabase CLI 文档](https://supabase.com/docs/guides/cli)）。在仓库目录按顺序运行：
 
-   把 D1 命令返回的 ID 填入 `cloudflare/wrangler.toml` 的 `database_id`。然后创建表并部署 Worker：
+```sh
+npx supabase login
+npx supabase link --project-ref 你的项目ID
+npx supabase functions deploy b1-api --no-verify-jwt
+```
 
-   ```sh
-   npx wrangler d1 migrations apply german-b1-progress --remote
-   npx wrangler deploy
-   ```
+先运行 `python3 scripts/configure_supabase.py`，按提示粘贴 Project URL、公开 anon/publishable key、以及用于本机上传私有内容的 service role/secret key。密码输入不回显；完整密钥只存入被 Git 忽略、权限设为 600 的 `.supabase/publish.json`。服务端密钥不要发给助手、写进 shell 命令或上传到 GitHub。
 
-3. 生成随机密钥并逐个存入 Worker。每条命令会等待你粘贴密钥：
+Edge Function 还需要两个秘密：`GROQ_API_KEY`（你在 Groq 控制台创建的 key）和 `SYNC_TOKEN`（设备访问学习档案的随机长密码）。可生成本地私密环境文件后部署：
 
-   ```sh
-   openssl rand -hex 32 | npx wrangler secret put SYNC_TOKEN
-   openssl rand -hex 32 | npx wrangler secret put MEDIA_SIGNING_KEY
-   npx wrangler secret put GROQ_API_KEY
-   ```
+```sh
+mkdir -p .supabase
+chmod 700 .supabase
+```
 
-   将 `SYNC_TOKEN` 的值另存到密码管理器；在 iPhone 和每台电脑第一次打开学习页面时输入同一个值。不要把它发给别人或写入仓库。Groq Key 在 Groq 控制台创建。
+运行 `python3 scripts/prepare_supabase_secrets.py`，按提示在终端输入 Groq Key；脚本会生成随机 `SYNC_TOKEN`，并将私密 env 文件和设备访问密钥保存在 `.supabase/`（已忽略且设为仅本机用户可读）。它也会配置默认 Pages origin `https://zhuang0409.github.io`。请在本机打开 `.supabase/access-token.txt`，把其中的访问密钥存入密码管理器；不要发给助手、提交 Git 或截屏分享。然后运行：
 
-4. 将 Worker 的 HTTPS 地址填入 `cloudflare/wrangler.toml` 的 `PAGES_ORIGIN`：GitHub 仓库名为 `NAME` 时通常是 `https://USERNAME.github.io`；若发布在项目子路径，也仍是这个 origin。执行 `npx wrangler deploy` 更新。然后在 GitHub 仓库 `Settings → Secrets and variables → Actions → Variables` 添加 `B1_API_URL`，值为 Worker 根地址，例如 `https://german-b1-private-sync.ACCOUNT.workers.dev`。推送到 `main` 即发布 Pages。
-5. 在本机运行 `python3 scripts/configure_cloud.py --api-url https://你的-worker地址`，以后本机打开的页面也会接入同一云端。
-6. 每次编辑题库并生成新音频后，先运行 `python3 scripts/publish_update.py`（只归档到本机 `local-content-archive/`），确认无误后再运行 `python3 scripts/publish_update.py --upload` 上传当前内容到私有 R2。脚本按文件哈希跳过未变内容；学习档案不会随课程内容上传。
+```sh
+npx supabase secrets set --project-ref 你的项目ID --env-file .supabase/functions.env
+```
 
-## 写作与口语点评
+Groq key、service role key、数据库密码和 sync token 都不能放在公开页面或发到聊天。
 
-模型由 `cloudflare/wrangler.toml` 的 `REVIEW_PROVIDER`、`REVIEW_MODEL` 控制；更换模型供应商时更新这两项并设置对应 Worker secret。当前默认 Groq。请先核对供应商当前免费额度及其数据保留选项；不要提交 API Key。
+## 3. 发布 GitHub Pages
 
-写作流程要求自托管 LanguageTool。Worker 不会请求 LanguageTool 的公共免费 HTTP 接口。把自己的 LanguageTool `/v2/check` HTTPS 地址写入 secret `LANGUAGETOOL_URL`；如地址前有认证代理，也设置 `LANGUAGETOOL_ACCESS_TOKEN`。未配置时写作点评会明确报错，口语点评仍可用。个人电脑上的临时 Cloudflare Tunnel 可以转发本机 LanguageTool，但需要电脑、LanguageTool 服务和隧道持续运行，隧道 URL 变化时要更新 Worker secret。
+在仓库 Settings → Pages 选择 `GitHub Actions`。在 Settings → Secrets and variables → Actions → Variables 建立两个公开配置变量：
 
-## 每日使用与设备同步
+- `B1_SUPABASE_URL`：Project URL。
+- `B1_SUPABASE_ANON_KEY`：公开 anon/publishable key（绝不能用 service role key）。
 
-- 电脑上添加/修改当天题目，生成新音频，脚本在本机按日期保留内容快照。
-- 上传内容后，手机 Safari 打开 Pages 地址，输入个人访问密钥。Safari 的音频只在点击播放时启动。
-- 在“添加到主屏幕”后可像应用一样打开。另一台电脑也输入同一个访问密钥。
-- 进度保存在云端并与设备合并；本机仍有浏览器缓存并可导出 JSON 备份。建议定期从“学习记录”导出备份。
+推送代码到 `main` 后，Pages 工作流会发布仅含页面壳的站点。第一次部署 Supabase Function 后，设置 Function secret `PAGES_ORIGIN` 为 `https://zhuang0409.github.io` 并重新部署函数；如项目使用自定义 GitHub Pages 域名，则填对应 origin。
 
-## 当前服务的免费层限制
+本机运行 `python3 scripts/configure_supabase.py` 后会提示输入 Project URL、公开 anon/publishable key 和 service_role JWT，并写入 `dist/cloud-config.js` 及私有上传配置。这个页面配置只含公开 anon key；service role key 只在被忽略的本机文件中。
 
-Worker、R2、D1、GitHub Pages 和点评模型都受各自账户的免费额度/使用条款约束，额度会调整；部署前查看服务商控制台。音频文件走私有 R2，播放链接限时签名。不要在公开 Issues、日志或截图中贴访问密钥、作文或学习档案。
+## 4. 每日内容和进度
+
+- 电脑添加或修改题目、生成音频后，运行 `python3 scripts/publish_update.py` 先按日期在本机归档；确认后运行 `python3 scripts/publish_update.py --upload` 上传有变化的题库、音频和图片到私有 Supabase Storage。不会上传学习记录。
+- iPhone Safari 和电脑打开 Pages 地址，输入同一个 `SYNC_TOKEN`。内容由登录后的 Edge Function 从私有桶读取；媒体播放链接有时限，Safari 只有点按后才播放音频。
+- Supabase Free 项目低活跃时可能暂停；恢复项目后数据仍保留。学习记录同时可从页面导出 JSON 备份。
+
+## 额度提醒
+
+以上为服务商当前 Free 配额，不承诺永远不变。不要升级付费计划；接近免费用量上限时，先停止上传或请求并检查控制台。Supabase Free 项目达到上限时服务可能暂时失败。Groq 额度以账户控制台为准。

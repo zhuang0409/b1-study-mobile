@@ -1,2 +1,2 @@
-/* Public endpoint only. Never put API keys or the private sync token in this file. */
-window.B1CloudConfig = { apiUrl: "" };
+/* Public Supabase project URL and anon/publishable key only. Never put service keys here. */
+window.B1CloudConfig = { projectUrl: "", anonKey: "" };

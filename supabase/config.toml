@@ -1,0 +1,4 @@
+project_id = "b1-study-mobile"
+
+[functions.b1-api]
+verify_jwt = false

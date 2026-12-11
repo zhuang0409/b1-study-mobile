@@ -22,7 +22,13 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  waiting-for-supabase-settings:
+    if: ${{ vars.B1_SUPABASE_URL == '' || vars.B1_SUPABASE_ANON_KEY == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Set repository Actions variables B1_SUPABASE_URL and B1_SUPABASE_ANON_KEY to enable Pages deployment."
   deploy:
+    if: ${{ vars.B1_SUPABASE_URL != '' && vars.B1_SUPABASE_ANON_KEY != '' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -35,8 +41,9 @@ jobs:
           python-version: '3.x'
       - name: Build public app shell
         env:
-          B1_API_URL: ${{ vars.B1_API_URL }}
-        run: python scripts/build_public_site.py --api-url "$B1_API_URL"
+          B1_SUPABASE_URL: ${{ vars.B1_SUPABASE_URL }}
+          B1_SUPABASE_ANON_KEY: ${{ vars.B1_SUPABASE_ANON_KEY }}
+        run: python scripts/build_public_site.py --supabase-url "$B1_SUPABASE_URL" --anon-key "$B1_SUPABASE_ANON_KEY"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public-site
