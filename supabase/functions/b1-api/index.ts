@@ -5,7 +5,7 @@ const BUCKET = "b1-private-content";
 const PREFIX = "current/";
 
 type Env = { SUPABASE_URL: string; SUPABASE_SERVICE_ROLE_KEY?: string; SUPABASE_SECRET_KEYS?: string; SYNC_TOKEN: string; GROQ_API_KEY: string; REVIEW_MODEL?: string; PAGES_ORIGIN?: string; LANGUAGETOOL_URL?: string; LANGUAGETOOL_ACCESS_TOKEN?: string };
-function json(value: unknown, status = 200, headers: HeadersInit = {}) { return new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } }); }
+function json(value: unknown, status = 200, headers: HeadersInit = {}) { const merged = new Headers(headers); merged.set("content-type", "application/json; charset=utf-8"); merged.set("cache-control", "no-store"); return new Response(JSON.stringify(value), { status, headers: merged }); }
 function cors(request: Request, env: Env) {
   const headers = new Headers(); const origin = request.headers.get("Origin");
   const allowed = (env.PAGES_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
