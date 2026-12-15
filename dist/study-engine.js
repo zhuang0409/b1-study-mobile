@@ -178,12 +178,12 @@ function upgradeVocabularyPlan(state,plan,data){
  plan.reasons=unique([...(plan.reasons||[]),'根据你的反馈提高第一周词汇量，后两周逐步增加旧词复习；已学记录保留。']);return true;
 }
 function upgradeReadingPlan(state,plan,data){
- if(plan.readingGuidanceVersion===1||plan.date<dayOf())return false;
+ if(plan.readingGuidanceVersion===2||plan.date<dayOf())return false;
  const current=data.reading.sets.find(s=>s.id===plan.reading.setId);
  const inProgress=current&&state.reading[current.id]?.started&&!state.reading[current.id]?.submitted;
  const completedToday=summary(state,plan.date,data).reading.ids.map(id=>data.reading.sets.find(s=>s.id===id)).find(s=>s?.guided);
- if(!inProgress&&!current?.guided){const next=completedToday||data.reading.sets.find(s=>s.guided&&!state.reading[s.id]?.submitted)||data.reading.sets.find(s=>s.guided);if(next)plan.reading.setId=next.id;}
- plan.readingGuidanceVersion=1;plan.updatedAt=Date.now();return true;
+ if(!inProgress&&(!current?.guided||state.reading[current.id]?.submitted)){const next=completedToday||data.reading.sets.find(s=>s.guided&&!state.reading[s.id]?.submitted)||data.reading.sets.find(s=>s.guided);if(next)plan.reading.setId=next.id;}
+ plan.readingGuidanceVersion=2;plan.updatedAt=Date.now();return true;
 }
 function upgradeVhsPlan(state,plan){if(plan.vhs?.policyVersion===1||plan.date<dayOf())return false;plan.vhs={...vhsProgress(state).next,units:vhsProgress(state).next.kind==='lesson'?.5:0,policyVersion:1};if(plan.budgetMinutes===180)allocateVhs(plan.minutes,{fullRead:plan.reading.kind==='full',fullWrite:plan.writing.mode==='full',exam:Boolean(plan.listening.examId)});plan.updatedAt=Date.now();return true;}
 function overall(state,data){return {wordSeen:Object.values(state.words).filter(item=>item.reviews>0||item.lastReviewed).length,wordRemembered:Object.values(state.words).filter(item=>item.lastChoice==='remember'||(!item.error&&item.reviews)).length,wordErrors:Object.values(state.words).filter(item=>item.error).length,
@@ -218,7 +218,7 @@ function applyPlanOverride(state,plan,data){
  }
  if(override.reading&&typeof override.reading==='object'){
   const o=override.reading;if(['full','review'].includes(o.kind))plan.reading.kind=o.kind;
-  if(typeof o.setId==='string'){if(sets.has(o.setId)){plan.reading.setId=o.setId;plan.readingGuidanceVersion=1;}else ignored.push('reading.setId:'+o.setId);}
+  if(typeof o.setId==='string'){if(sets.has(o.setId)){plan.reading.setId=o.setId;plan.readingGuidanceVersion=2;}else ignored.push('reading.setId:'+o.setId);}
  }
  if(override.writing&&typeof override.writing==='object'){
   const taskIds=pick(override.writing.taskIds,tasks,'writing.taskIds');if(taskIds?.length)plan.writing.taskIds=taskIds;
